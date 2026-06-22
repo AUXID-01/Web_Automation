@@ -1,50 +1,54 @@
-const {
-    open_browser,
-    navigate_to_url,
-    take_screenshot,
-    close_browser,
-    scroll
-} = require('./src/tools/browser_tools');
-const { detect_form_fields } = require('./src/tools/form_detector');
-const { fill_form } = require('./src/tools/fill_form');
+/**
+ * Website Automation Agent — Entry Point
+ * 
+ * Execution flow:
+ *   1. Load environment variables (.env)
+ *   2. Planner generates a plan via Groq LLM (falls back to hardcoded)
+ *   3. Executor runs each step through the tool registry
+ *   4. Browser is closed in the finally block regardless of outcome
+ * 
+ * Usage:
+ *   node index.js
+ */
+
+// Load .env before anything else
+require('dotenv').config();
+
+const { generatePlan, executePlan } = require('./src/agent');
+const { close_browser } = require('./src/tools/browser_tools');
 const logger = require('./src/utils/logger');
 
 async function main() {
     try {
-        logger.info('Starting Website Automation Agent Demo');
-        
-        // 1. Open Browser
-        await open_browser();
+        logger.info('═══════════════════════════════════════════════════');
+        logger.info(' Website Automation Agent');
+        logger.info('═══════════════════════════════════════════════════');
 
-        // 2. Navigate to URL
-        await navigate_to_url('https://ui.shadcn.com/docs/forms/react-hook-form');
+        // ── Step 1: Define the goal ──
+        const goal = 'Navigate to https://ui.shadcn.com/docs/forms/react-hook-form, scroll down to find the form, fill it with a name and description, and take a screenshot.';
 
-        // 3. Scroll to form section
-        // We wait a bit to ensure the page loads completely before scrolling
-        await new Promise(r => setTimeout(r, 2000));
-        await scroll('down', 600);
+        // ── Step 2: Generate the plan via LLM ──
+        const plan = await generatePlan(goal, {}, {
+            provider: 'llm'
+        });
 
-        // 4. Detect form fields
-        const locators = await detect_form_fields();
+        // Print the generated plan before execution
+        logger.info('──────────── Generated Plan ────────────');
+        console.log(JSON.stringify(plan, null, 2));
+        logger.info('────────────────────────────────────────');
 
-        // 5. Fill Name
-        // 6. Fill Description
-        await fill_form(
-            locators, 
-            "Ayush Kumar Patra", 
-            "This form was completed by the Website Automation Agent."
-        );
+        // ── Step 3: Execute the plan ──
+        const report = await executePlan(plan);
 
-        // 7. Take Screenshot
-        // Wait a bit to see the filled form before screenshot
-        await new Promise(r => setTimeout(r, 1000));
-        await take_screenshot('shadcn_form_filled.png');
-
-        logger.info('Demo completed successfully. You can check the screenshots folder.');
+        // ── Step 4: Log the result ──
+        if (report.status === 'success') {
+            logger.info('Agent completed all steps successfully. Check the screenshots folder.');
+        } else {
+            logger.warn('Agent finished with errors. Review the logs above.');
+        }
     } catch (error) {
-        logger.error('An error occurred during the demo:', error.message);
+        logger.error('Fatal error:', error.message);
     } finally {
-        // 8. Close Browser
         await close_browser();
     }
 }

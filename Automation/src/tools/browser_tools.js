@@ -43,6 +43,11 @@ async function take_screenshot(filename = 'screenshot.png') {
             fs.mkdirSync(screenshotsDir, { recursive: true });
         }
 
+        // Ensure filename has an extension
+        if (!filename.includes('.')) {
+            filename += '.png';
+        }
+
         const filePath = path.join(screenshotsDir, filename);
         logger.info(`Taking screenshot: ${filePath}`);
         await page.screenshot({ path: filePath, fullPage: true });

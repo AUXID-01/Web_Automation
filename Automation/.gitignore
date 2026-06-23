@@ -27,3 +27,7 @@ Desktop.ini
 # Playwright
 /test-results/
 /playwright-report/
+
+# Frontend Build Output (Vite)
+dist/
+dist-ssr/

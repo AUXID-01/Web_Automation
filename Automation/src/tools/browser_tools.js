@@ -10,7 +10,7 @@ let page = null;
 async function open_browser(options = {}) {
     try {
         logger.info('Opening browser...');
-        browser = await chromium.launch({ headless: false, ...options });
+        browser = await chromium.launch({ headless: true, ...options });
         context = await browser.newContext();
         page = await context.newPage();
         logger.info('Browser opened successfully.');
@@ -50,7 +50,7 @@ async function take_screenshot(filename = 'screenshot.png') {
 
         const filePath = path.join(screenshotsDir, filename);
         logger.info(`Taking screenshot: ${filePath}`);
-        await page.screenshot({ path: filePath, fullPage: true });
+        await page.screenshot({ path: filePath, fullPage: false });
         logger.info(`Screenshot saved to ${filePath}`);
         return filePath;
     } catch (error) {
